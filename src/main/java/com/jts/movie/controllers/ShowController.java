@@ -39,4 +39,24 @@ public class ShowController {
 		}
 	}
 
+	@org.springframework.web.bind.annotation.GetMapping("/all")
+	public ResponseEntity<java.util.List<com.jts.movie.response.ShowResponse>> getAllShows() {
+		return ResponseEntity.ok(showService.getAllShows());
+	}
+
+	@org.springframework.web.bind.annotation.GetMapping("/byMovie/{movieId}")
+	public ResponseEntity<java.util.List<com.jts.movie.response.ShowResponse>> getShowsByMovie(@org.springframework.web.bind.annotation.PathVariable("movieId") Integer movieId) {
+		return ResponseEntity.ok(showService.getShowsByMovieId(movieId));
+	}
+
+	@org.springframework.web.bind.annotation.GetMapping("/{showId}/seats")
+	public ResponseEntity<java.util.List<com.jts.movie.response.ShowSeatResponse>> getShowSeats(@org.springframework.web.bind.annotation.PathVariable("showId") Integer showId) {
+		try {
+			return ResponseEntity.ok(showService.getShowSeats(showId));
+		} catch (Exception e) {
+			return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+		}
+	}
+
 }
+

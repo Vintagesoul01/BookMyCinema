@@ -39,4 +39,19 @@ public class TheaterController {
 		}
 	}
 
+	@org.springframework.web.bind.annotation.GetMapping("/all")
+	public ResponseEntity<java.util.List<com.jts.movie.response.TheaterResponse>> getAllTheaters() {
+		return ResponseEntity.ok(theaterService.getAllTheaters());
+	}
+
+	@org.springframework.web.bind.annotation.GetMapping("/{id}")
+	public ResponseEntity<com.jts.movie.response.TheaterResponse> getTheaterById(@org.springframework.web.bind.annotation.PathVariable("id") Integer id) {
+		try {
+			return ResponseEntity.ok(theaterService.getTheaterById(id));
+		} catch (Exception e) {
+			return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+		}
+	}
+
 }
+

@@ -90,4 +90,24 @@ public class TheaterService {
 
 		return "Theater Seats have been added successfully";
 	}
+
+	public List<com.jts.movie.response.TheaterResponse> getAllTheaters() {
+		return theaterRepository.findAll().stream().map(t -> com.jts.movie.response.TheaterResponse.builder()
+				.id(t.getId())
+				.name(t.getName())
+				.address(t.getAddress())
+				.totalSeats(t.getTheaterSeatList() != null ? t.getTheaterSeatList().size() : 0)
+				.build()).collect(java.util.stream.Collectors.toList());
+	}
+
+	public com.jts.movie.response.TheaterResponse getTheaterById(Integer id) {
+		Theater t = theaterRepository.findById(id).orElseThrow(() -> new TheaterIsNotExist());
+		return com.jts.movie.response.TheaterResponse.builder()
+				.id(t.getId())
+				.name(t.getName())
+				.address(t.getAddress())
+				.totalSeats(t.getTheaterSeatList() != null ? t.getTheaterSeatList().size() : 0)
+				.build();
+	}
 }
+

@@ -28,4 +28,19 @@ public class MovieController {
         }
 	}
 
+	@org.springframework.web.bind.annotation.GetMapping("/all")
+	public ResponseEntity<java.util.List<com.jts.movie.response.MovieResponse>> getAllMovies() {
+		return ResponseEntity.ok(movieService.getAllMovies());
+	}
+
+	@org.springframework.web.bind.annotation.GetMapping("/{id}")
+	public ResponseEntity<com.jts.movie.response.MovieResponse> getMovieById(@org.springframework.web.bind.annotation.PathVariable("id") Integer id) {
+		try {
+			return ResponseEntity.ok(movieService.getMovieById(id));
+		} catch (Exception e) {
+			return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+		}
+	}
+
 }
+
