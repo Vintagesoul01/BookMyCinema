@@ -79,6 +79,14 @@ public class ShowService {
 
 		List<ShowSeat> showSeatList = show.getShowSeatList();
 
+		System.out.println("Show ID: " + showSeatRequest.getShowId());
+
+		System.out.println("Theater seats count: "
+				+ theaterSeatList.size());
+
+		System.out.println("Existing show seats count: "
+				+ showSeatList.size());
+
 		for (TheaterSeat theaterSeat : theaterSeatList) {
 			ShowSeat showSeat = new ShowSeat();
 			showSeat.setSeatNo(theaterSeat.getSeatNo());
@@ -91,6 +99,8 @@ public class ShowService {
 			}
 
 			showSeat.setShow(show);
+			System.out.println("Show seats after association: "
+					+ showSeatList.size());
 			showSeat.setIsAvailable(Boolean.TRUE);
 			showSeat.setIsFoodContains(Boolean.FALSE);
 
@@ -101,4 +111,50 @@ public class ShowService {
 
 		return "Show seats have been associated successfully";
 	}
+
+	public List<com.jts.movie.response.ShowResponse> getAllShows() {
+		return showRepository.findAll().stream()
+				.map(this::mapToShowResponse)
+				.collect(java.util.stream.Collectors.toList());
+	}
+
+	public List<com.jts.movie.response.ShowResponse> getShowsByMovieId(Integer movieId) {
+		return showRepository.findAll().stream()
+				.filter(s -> s.getMovie() != null && s.getMovie().getId().equals(movieId))
+				.map(this::mapToShowResponse)
+				.collect(java.util.stream.Collectors.toList());
+	}
+
+	public List<com.jts.movie.response.ShowSeatResponse> getShowSeats(Integer showId) {
+		Show show = showRepository.findById(showId).orElseThrow(() -> new ShowDoesNotExists());
+		return show.getShowSeatList().stream().map(ss -> com.jts.movie.response.ShowSeatResponse.builder()
+				.id(ss.getId())
+				.seatNo(ss.getSeatNo())
+				.seatType(ss.getSeatType())
+				.price(ss.getPrice())
+				.isAvailable(ss.getIsAvailable())
+				.isFoodContains(ss.getIsFoodContains())
+				.build()).collect(java.util.stream.Collectors.toList());
+	}
+
+	private com.jts.movie.response.ShowResponse mapToShowResponse(Show show) {
+		int total = show.getShowSeatList() != null ? show.getShowSeatList().size() : 0;
+		int available = show.getShowSeatList() != null 
+				? (int) show.getShowSeatList().stream().filter(s -> Boolean.TRUE.equals(s.getIsAvailable())).count() 
+				: 0;
+
+		return com.jts.movie.response.ShowResponse.builder()
+				.showId(show.getShowId())
+				.showStartTime(show.getTime())
+				.showDate(show.getDate())
+				.movieId(show.getMovie() != null ? show.getMovie().getId() : null)
+				.movieName(show.getMovie() != null ? show.getMovie().getMovieName() : "")
+				.theaterId(show.getTheater() != null ? show.getTheater().getId() : null)
+				.theaterName(show.getTheater() != null ? show.getTheater().getName() : "")
+				.theaterAddress(show.getTheater() != null ? show.getTheater().getAddress() : "")
+				.availableSeats(available)
+				.totalSeats(total)
+				.build();
+	}
 }
+

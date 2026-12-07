@@ -28,4 +28,15 @@ public class MovieService {
 		return "The movie has been added successfully";
 	}
 
+	public java.util.List<com.jts.movie.response.MovieResponse> getAllMovies() {
+		return movieRepository.findAll().stream()
+				.map(MovieConvertor::movieToMovieResponse)
+				.collect(java.util.stream.Collectors.toList());
+	}
+
+	public com.jts.movie.response.MovieResponse getMovieById(Integer id) {
+		Movie movie = movieRepository.findById(id).orElseThrow(() -> new com.jts.movie.exceptions.MovieDoesNotExists());
+		return MovieConvertor.movieToMovieResponse(movie);
+	}
 }
+

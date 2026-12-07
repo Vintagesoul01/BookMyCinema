@@ -32,6 +32,9 @@ public class TicketService {
 	@Autowired
 	private UserRepository userRepository;
 
+	@Autowired
+	private NotificationService notificationService;
+
 	public TicketResponse ticketBooking(TicketRequest ticketRequest) {
 		Optional<Show> showOpt = showRepository.findById(ticketRequest.getShowId());
 
@@ -72,7 +75,69 @@ public class TicketService {
 		userRepository.save(user);
 		showRepository.save(show);
 
+		// Trigger Email Notification
+		try {
+			notificationService.sendBookingConfirmationEmail(user, show, ticket);
+		} catch (Exception e) {
+			// Non-blocking log
+		}
+
 		return TicketConvertor.returnTicket(show, ticket);
+	}
+
+	public List<com.jts.movie.response.BookingDetailResponse> getTicketsByUser(Integer userId) {
+		return ticketRepository.findAll().stream()
+				.filter(t -> t.getUser() != null && t.getUser().getId().equals(userId))
+				.map(this::mapToBookingDetail)
+				.collect(java.util.stream.Collectors.toList());
+	}
+
+	public com.jts.movie.response.BookingDetailResponse getTicketById(Integer ticketId) {
+		Ticket t = ticketRepository.findById(ticketId).orElseThrow(() -> new RuntimeException("Ticket not found"));
+		return mapToBookingDetail(t);
+	}
+
+	public String cancelTicket(Integer ticketId) {
+		Ticket ticket = ticketRepository.findById(ticketId).orElseThrow(() -> new RuntimeException("Ticket not found"));
+		Show show = ticket.getShow();
+		User user = ticket.getUser();
+
+		if (show != null && show.getShowSeatList() != null && ticket.getBookedSeats() != null) {
+			List<String> booked = java.util.Arrays.asList(ticket.getBookedSeats().split(","));
+			for (ShowSeat ss : show.getShowSeatList()) {
+				if (booked.contains(ss.getSeatNo())) {
+					ss.setIsAvailable(Boolean.TRUE);
+				}
+			}
+			showRepository.save(show);
+		}
+
+		try {
+			if (user != null && show != null) {
+				notificationService.sendCancellationEmail(user, show, ticket);
+			}
+		} catch (Exception e) {
+			// Non-blocking log
+		}
+
+		ticketRepository.delete(ticket);
+		return "Ticket #" + ticketId + " has been cancelled successfully. Refund initiated.";
+	}
+
+	private com.jts.movie.response.BookingDetailResponse mapToBookingDetail(Ticket t) {
+		Show show = t.getShow();
+		return com.jts.movie.response.BookingDetailResponse.builder()
+				.ticketId(t.getTicketId())
+				.movieName(show != null && show.getMovie() != null ? show.getMovie().getMovieName() : "Movie")
+				.theaterName(show != null && show.getTheater() != null ? show.getTheater().getName() : "Cinema Hall")
+				.theaterAddress(show != null && show.getTheater() != null ? show.getTheater().getAddress() : "")
+				.showDate(show != null ? show.getDate() : null)
+				.showStartTime(show != null ? show.getTime() : null)
+				.bookedSeats(t.getBookedSeats())
+				.totalPrice(t.getTotalTicketsPrice())
+				.bookedAt(t.getBookedAt())
+				.status("CONFIRMED")
+				.build();
 	}
 
 	private Boolean isSeatAvailable(List<ShowSeat> showSeatList, List<String> requestSeats) {

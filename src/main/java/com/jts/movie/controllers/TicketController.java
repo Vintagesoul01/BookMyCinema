@@ -28,4 +28,29 @@ public class TicketController {
 			return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
 		}
 	}
+
+	@org.springframework.web.bind.annotation.GetMapping("/user/{userId}")
+	public ResponseEntity<java.util.List<com.jts.movie.response.BookingDetailResponse>> getTicketsByUser(@org.springframework.web.bind.annotation.PathVariable("userId") Integer userId) {
+		return ResponseEntity.ok(ticketService.getTicketsByUser(userId));
+	}
+
+	@org.springframework.web.bind.annotation.GetMapping("/{ticketId}")
+	public ResponseEntity<com.jts.movie.response.BookingDetailResponse> getTicketById(@org.springframework.web.bind.annotation.PathVariable("ticketId") Integer ticketId) {
+		try {
+			return ResponseEntity.ok(ticketService.getTicketById(ticketId));
+		} catch (Exception e) {
+			return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+		}
+	}
+
+	@PostMapping("/cancel/{ticketId}")
+	public ResponseEntity<String> cancelTicket(@org.springframework.web.bind.annotation.PathVariable("ticketId") Integer ticketId) {
+		try {
+			String message = ticketService.cancelTicket(ticketId);
+			return ResponseEntity.ok(message);
+		} catch (Exception e) {
+			return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+		}
+	}
 }
+

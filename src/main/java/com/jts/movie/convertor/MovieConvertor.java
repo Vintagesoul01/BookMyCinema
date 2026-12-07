@@ -17,4 +17,17 @@ public class MovieConvertor {
 
         return movie;
     }
+
+    public static com.jts.movie.response.MovieResponse movieToMovieResponse(Movie movie) {
+        return com.jts.movie.response.MovieResponse.builder()
+                .id(movie.getId())
+                .movieName(movie.getMovieName())
+                .duration(movie.getDuration())
+                .genre(movie.getGenre())
+                .language(movie.getLanguage())
+                .releaseDate(movie.getReleaseDate())
+                .rating(movie.getRating())
+                .build();
+    }
 }
+
