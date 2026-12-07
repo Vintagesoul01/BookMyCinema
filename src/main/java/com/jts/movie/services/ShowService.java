@@ -79,6 +79,14 @@ public class ShowService {
 
 		List<ShowSeat> showSeatList = show.getShowSeatList();
 
+		System.out.println("Show ID: " + showSeatRequest.getShowId());
+
+		System.out.println("Theater seats count: "
+				+ theaterSeatList.size());
+
+		System.out.println("Existing show seats count: "
+				+ showSeatList.size());
+
 		for (TheaterSeat theaterSeat : theaterSeatList) {
 			ShowSeat showSeat = new ShowSeat();
 			showSeat.setSeatNo(theaterSeat.getSeatNo());
@@ -91,6 +99,8 @@ public class ShowService {
 			}
 
 			showSeat.setShow(show);
+			System.out.println("Show seats after association: "
+					+ showSeatList.size());
 			showSeat.setIsAvailable(Boolean.TRUE);
 			showSeat.setIsFoodContains(Boolean.FALSE);
 
