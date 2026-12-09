@@ -5,7 +5,8 @@ import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
+import java.util.HashSet;
+import java.util.Set;
 import com.jts.movie.convertor.TicketConvertor;
 import com.jts.movie.entities.Show;
 import com.jts.movie.entities.ShowSeat;
@@ -19,7 +20,7 @@ import com.jts.movie.repositories.TicketRepository;
 import com.jts.movie.repositories.UserRepository;
 import com.jts.movie.request.TicketRequest;
 import com.jts.movie.response.TicketResponse;
-
+import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TicketService {
 
@@ -35,6 +36,7 @@ public class TicketService {
 	@Autowired
 	private NotificationService notificationService;
 
+	@Transactional(rollbackFor = Exception.class)
 	public TicketResponse ticketBooking(TicketRequest ticketRequest) {
 		Optional<Show> showOpt = showRepository.findById(ticketRequest.getShowId());
 
@@ -97,6 +99,7 @@ public class TicketService {
 		return mapToBookingDetail(t);
 	}
 
+	@Transactional(rollbackFor = Exception.class)
 	public String cancelTicket(Integer ticketId) {
 		Ticket ticket = ticketRepository.findById(ticketId).orElseThrow(() -> new RuntimeException("Ticket not found"));
 		Show show = ticket.getShow();
@@ -140,16 +143,38 @@ public class TicketService {
 				.build();
 	}
 
-	private Boolean isSeatAvailable(List<ShowSeat> showSeatList, List<String> requestSeats) {
-		for (ShowSeat showSeat : showSeatList) {
-			String seatNo = showSeat.getSeatNo();
+	private Boolean isSeatAvailable(
+			List<ShowSeat> showSeatList,
+			List<String> requestSeats) {
 
-			if (requestSeats.contains(seatNo) && !showSeat.getIsAvailable()) {
-				return false;
+		// Reject empty or null seat requests
+		if (requestSeats == null || requestSeats.isEmpty()) {
+			return false;
+		}
+
+		// Reject duplicate seat numbers
+		Set<String> requestedSeats = new HashSet<>(requestSeats);
+
+		if (requestedSeats.size() != requestSeats.size()) {
+			return false;
+		}
+
+		int matchedSeats = 0;
+
+		for (ShowSeat showSeat : showSeatList) {
+
+			if (requestedSeats.contains(showSeat.getSeatNo())) {
+
+				if (!Boolean.TRUE.equals(showSeat.getIsAvailable())) {
+					return false;
+				}
+
+				matchedSeats++;
 			}
 		}
 
-		return true;
+		// Every requested seat must exist
+		return matchedSeats == requestedSeats.size();
 	}
 
 	private Integer getPriceAndAssignSeats(List<ShowSeat> showSeatList, List<String> requestSeats) {
@@ -166,13 +191,7 @@ public class TicketService {
 	}
 
 	private String listToString(List<String> requestSeats) {
-		StringBuilder sb = new StringBuilder();
-
-		for (String s : requestSeats) {
-			sb.append(s).append(",");
-		}
-
-		return sb.toString();
+		return String.join(",", requestSeats);
 	}
 
 }
